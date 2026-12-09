@@ -103,7 +103,7 @@ const RT={ar:1,ur:1};
 let sel=null,gf='',fq='',showCa=false,isOpen=false,mapOn=false;
 const nq=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function code(){if(UI==='ca')return 'ca';if(CL.indexOf(UI)>=0)return UI;const f=FBL[UI];return f&&CL.indexOf(f)>=0?f:'en';}
-function need(c,cb){if(c==='ca'||EMOI[c])return cb&&cb();const el=document.createElement('script');el.src='emoi/'+c+'.js?v=20261209i';el.onload=()=>cb&&cb();el.onerror=()=>{try{console.warn('emo: no es pot carregar',c);}catch(_){}};document.head.appendChild(el);}
+function need(c,cb){if(c==='ca'||EMOI[c])return cb&&cb();const el=document.createElement('script');el.src='emoi/'+c+'.js?v=20261209j';el.onload=()=>cb&&cb();el.onerror=()=>{try{console.warn('emo: no es pot carregar',c);}catch(_){}};document.head.appendChild(el);}
 function SX(){const c=code(),L=EMOI[c];return Object.assign({},S.en,S[c]||{},L&&L.ui?L.ui:{});}
 function ready(c){return c==='ca'||!!EMOI[c];}
 /* idioma de lectura: català o idioma de la pàgina */
