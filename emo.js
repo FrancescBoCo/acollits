@@ -100,10 +100,10 @@ const EMOI=window.EMOI=window.EMOI||{};
 const CL=['es','en','fr','pt','ro','ru','uk','tl','zh','ar','ur','hi','bn','pa','hy'];
 const TAG={es:'es-ES',en:'en-GB',fr:'fr-FR',pt:'pt-BR',ro:'ro-RO',ru:'ru-RU',uk:'uk-UA',tl:'fil-PH',zh:'zh-CN',ar:'ar-SA',ur:'ur-PK',hi:'hi-IN',bn:'bn-BD',pa:'pa-IN',hy:'hy-AM',ca:'ca-ES'};
 const RT={ar:1,ur:1};
-let sel=null,gf='',fq='',showCa=false,isOpen=false;
+let sel=null,gf='',fq='',showCa=false,isOpen=false,mapOn=false;
 const nq=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function code(){if(UI==='ca')return 'ca';if(CL.indexOf(UI)>=0)return UI;const f=FBL[UI];return f&&CL.indexOf(f)>=0?f:'en';}
-function need(c,cb){if(c==='ca'||EMOI[c])return cb&&cb();const el=document.createElement('script');el.src='emoi/'+c+'.js?v=20261209d';el.onload=()=>cb&&cb();el.onerror=()=>{try{console.warn('emo: no es pot carregar',c);}catch(_){}};document.head.appendChild(el);}
+function need(c,cb){if(c==='ca'||EMOI[c])return cb&&cb();const el=document.createElement('script');el.src='emoi/'+c+'.js?v=20261209i';el.onload=()=>cb&&cb();el.onerror=()=>{try{console.warn('emo: no es pot carregar',c);}catch(_){}};document.head.appendChild(el);}
 function SX(){const c=code(),L=EMOI[c];return Object.assign({},S.en,S[c]||{},L&&L.ui?L.ui:{});}
 function ready(c){return c==='ca'||!!EMOI[c];}
 /* idioma de lectura: català o idioma de la pàgina */
@@ -113,10 +113,11 @@ function tOf(x,l){if(l==='ca')return {i:x.i,d:x.d,x:x.x,q:x.q,a:x.a,c:x.c};const
 function clo(c,l){return esc(c).replace(/\{\{(\w+)\}\}/g,(m,k)=>BY[k]?'<button type="button" class="emoL" data-eo="'+k+'">'+esc(nmOf(BY[k],l).toLowerCase())+'</button>':k);}
 function plain(c,l){return c.replace(/\{\{(\w+)\}\}/g,(m,k)=>BY[k]?nmOf(BY[k],l).toLowerCase():k);}
 function body(X){
+ if(mapOn&&window.EMOMAP)return '<div id="emomapRoot"></div>';mapOn=false;
  const l=lang(),c=code(),qq=nq(fq).trim();
  const list=E.filter(x=>(!gf||x.g===gf)&&(!qq||nq(x.n.ca+' '+nmOf(x,c==='ca'?'ca':(ready(c)?c:'ca'))+' '+x.n.es+' '+x.n.en+' '+x.n.fr).indexOf(qq)>=0));
  const chip=(k,lb)=>'<button type="button" class="chip'+(gf===k?' on':'')+'" data-eg="'+k+'" aria-pressed="'+(gf===k)+'">'+esc(lb)+'</button>';
- let h='<input type="search" id="emo-q" class="dolq" placeholder="'+esc(X.srch)+'" aria-label="'+esc(X.srch)+'" value="'+esc(fq)+'"><div class="dolf" role="group" aria-label="'+esc(X.gr)+'"><span class="dolfl">'+esc(X.gr)+'</span>'+chip('',X.all)+chip('b','🙂 '+X.b)+chip('m','🙁 '+X.m)+chip('x','🤔 '+X.x)+'</div>';
+ let h=(window.EMOMAP?'<div class="emomapbar"><button type="button" class="ghost" id="emo-map">'+esc(window.EMOMAP.label())+'</button></div>':'')+'<input type="search" id="emo-q" class="dolq" placeholder="'+esc(X.srch)+'" aria-label="'+esc(X.srch)+'" value="'+esc(fq)+'"><div class="dolf" role="group" aria-label="'+esc(X.gr)+'"><span class="dolfl">'+esc(X.gr)+'</span>'+chip('',X.all)+chip('b','🙂 '+X.b)+chip('m','🙁 '+X.m)+chip('x','🤔 '+X.x)+'</div>';
  if(sel&&BY[sel]){const x=BY[sel],T2=tOf(x,l),nm=nmOf(x,l),other=l==='ca'?(c!=='ca'&&ready(c)?nmOf(x,c):''):x.n.ca;
   const dir=(l!=='ca'&&RT[l])?' dir="rtl"':' dir="ltr"';
   const sw=(c!=='ca'&&ready(c))?'<button class="ghost" id="emo-w" type="button">'+(l==='ca'?esc((UILANGS.find(u=>u.c===c)||{}).n||c):'Català')+'</button>':'';
@@ -135,12 +136,13 @@ const _po=phOpen;
 phOpen=function(id,keep){
  if(id!=='emo'){isOpen=false;return _po(id,keep);}
  isOpen=true;
- if(!keep){sel=null;gf='';fq='';showCa=false;}
+ if(!keep){sel=null;gf='';fq='';showCa=false;mapOn=false;}
  const c=code();if(!ready(c)){need(c,()=>{if(isOpen)phOpen('emo',true);});}
  _po(id,keep);
  const h=$('hubP'),panel=h.querySelector('.panel');if(!panel)return;const X=SX();
  const g=panel.querySelector('.tools-grid');if(g)g.remove();
  panel.insertAdjacentHTML('beforeend','<div id="emoHost">'+body(X)+'</div>');
+ const mr=$('emomapRoot');if(mr&&window.EMOMAP)window.EMOMAP.render(mr);const mb=$('emo-map');if(mb)mb.onclick=()=>{mapOn=true;phOpen('emo',true);};
  const q=$('emo-q');if(q)q.oninput=()=>{fq=q.value;const pos=q.selectionStart;phOpen('emo',true);const q2=$('emo-q');if(q2){q2.focus();try{q2.setSelectionRange(pos,pos);}catch(_){}}};
  panel.querySelectorAll('[data-eg]').forEach(b=>b.onclick=()=>{gf=b.dataset.eg;phOpen('emo',true);});
  const go=(id2)=>{sel=id2;phOpen('emo',true);const dd=$('emo-d');if(dd){dd.focus();try{dd.scrollIntoView({block:'nearest'});}catch(_){}}};
@@ -150,6 +152,7 @@ phOpen=function(id,keep){
  const w=$('emo-w');if(w)w.onclick=()=>{showCa=!showCa;go(sel);};
  const l=$('emo-l');if(l)l.onclick=()=>{const x=BY[sel];if(!x||typeof speak!=='function')return;const ll=lang(),T2=tOf(x,ll);speak(nmOf(x,ll),TAG[ll]||'ca-ES',l);};
 };
+window.EMOAPI={BY:BY,E:E,RT:RT,TAG:TAG,tOf:tOf,clo:clo,nmOf:nmOf,lang:lang,code:code,SX:SX,open:function(id){mapOn=false;sel=id;phOpen('emo',true);var dd=$('emo-d');if(dd){try{dd.scrollIntoView({block:'nearest'});}catch(_){}}},close:function(){mapOn=false;phOpen('emo',true);}};
 const _sl=setLang;
 setLang=function(c,save){_sl(c,save);if(isOpen){try{phOpen('emo',true);}catch(_){}}};
 phHome();

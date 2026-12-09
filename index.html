@@ -7106,7 +7106,7 @@ function applyRole(){
 function buildAvMenu(){
   const m=$('av-menu');
   m.innerHTML='<small>'+esc(t('roleChg'))+'</small>'+[['d','roleDn'],['a','roleAn']].map(([r,k])=>'<li role="none"><button type="button" role="menuitem" data-r="'+r+'"><img alt="" src="'+$(r==='a'?'role-a':'role-d').querySelector('img').src+'"><span>'+esc(t(k))+'</span>'+(ROLE===r?'<span class="ck">✓</span>':'')+'</button></li>').join('');
-  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();closeAv();if(b.dataset.r!==ROLE)setRole(b.dataset.r,true);});
+  m.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();closeAv();if(b.dataset.r!==ROLE)setRole(b.dataset.r);});
 }
 function closeAv(){$('av-menu').classList.add('hidden');$('av-btn').setAttribute('aria-expanded','false');}
 $('av-btn').onclick=e=>{e.stopPropagation();const o=$('av-menu').classList.contains('hidden');$('av-menu').classList.toggle('hidden',!o);$('av-btn').setAttribute('aria-expanded',String(o));};
@@ -7129,10 +7129,11 @@ else if(ROLE==='a'&&['#docent','#frases-docent'].includes(location.hash))show('h
 $('home-logo').onclick=()=>{show('home');window.scrollTo({top:0});};
 window.addEventListener('load',()=>{try{const h=location.hash.slice(1),id=Object.keys(PHSLUG).find(k=>PHSLUG[k]===h);if(id)phOpen(id);}catch(e){}});
 </script>
-<script src="obs.js?v=20261209d" defer></script>
-<script src="conj.js?v=20261209d" defer></script>
-<script src="dol.js?v=20261209d" defer></script>
-<script src="emo.js?v=20261209d" defer></script>
-<script src="ord.js?v=20261209d" defer></script>
+<script src="obs.js?v=20261209i" defer></script>
+<script src="conj.js?v=20261209i" defer></script>
+<script src="dol.js?v=20261209i" defer></script>
+<script src="emo.js?v=20261209i" defer></script>
+<script src="emomap.js?v=20261209i" defer></script>
+<script src="ord.js?v=20261209i" defer></script>
 </body>
 </html>
