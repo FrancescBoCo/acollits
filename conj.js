@@ -177,7 +177,7 @@ function cjRender(){cj.mode==='g'?cjRenderG():cjRenderC();}
 (function(){
  const gram=PHC.find(x=>x.id==='gram');if(gram)gram.tools=gram.tools.filter(x=>x.n.ca!=='Conjugador de verbs');
  const n={},d={};Object.keys(CJX).forEach(l=>{n[l]=CJX[l][0];d[l]=CJX[l][1];});
- PHC.push({id:'conj',doc:0,live:1,e:'🔁',n:n,d:d,tools:[]},{id:'conjd',doc:1,live:1,e:'🔁',n:n,d:d,tools:[]});
+ PHC.push({id:'conj',doc:0,live:1,e:'🔁',n:n,d:d,tools:[]});
  const _po=phOpen;
  phOpen=function(id,keep){
   if(id!=='conj'&&id!=='conjd'){cjStopT();return _po(id,keep);}
