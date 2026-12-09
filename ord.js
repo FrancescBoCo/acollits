@@ -590,13 +590,18 @@ if(!document.getElementById('ordcss')){const st=document.createElement('style');
 const n={},d={};Object.keys(U).forEach(l=>{n[l]=U[l].n;d[l]=U[l].d;});
 (function(){
  const gram=PHC.find(x=>x.id==='gram');if(gram)gram.tools=gram.tools.filter(x=>x.n.ca!=='Frases desordenades');
- PHC.push({id:'ord',doc:0,live:1,e:'🧩',n:n,d:d,tools:[]});
+ PHC.push({id:'ord',doc:0,sub:'gram',live:1,e:'🧩',n:n,d:d,tools:[]});
+
+ /* subeina de Gramàtica: targeta dins de Gramàtica i botó de tornada cap a Gramàtica */
+ function gramCard(){return '<button class="toolcard" id="open-ord" type="button" data-tip="'+esc(phT(PHC.find(x=>x.id==='ord').d))+'"><span class="ticon em" aria-hidden="true">🧩</span><span class="ttitle">'+esc(phT(PHC.find(x=>x.id==='ord').n))+'</span></button>';}
  const _po=phOpen;
  phOpen=function(id,keep){
+  if(id==='gram'){isOpen=false;_po(id,keep);const gg=document.querySelector('#hubP .tools-grid');if(gg&&ROLE!=='d'&&!gg.querySelector('#open-ord')){gg.insertAdjacentHTML('afterbegin',gramCard());const bo=$('open-ord');if(bo)bo.onclick=()=>phOpen('ord');}return;}
   if(id!=='ord'){isOpen=false;return _po(id,keep);}
   isOpen=true;if(!keep){S.lvl=null;S.summary=false;}
   _po(id,keep);
   const h=$('hubP'),panel=h.querySelector('.panel');if(!panel)return;
+  const bk=$('hubP-back');if(bk){const gm=PHC.find(x=>x.id==='gram');const sp=bk.querySelector('span');if(sp&&gm){sp.removeAttribute('data-i18n');sp.textContent=phT(gm.n);}bk.onclick=()=>phOpen('gram');}
   const g=panel.querySelector('.tools-grid');if(g)g.remove();
   panel.insertAdjacentHTML('beforeend','<div id="ordHost">'+body()+'</div>');
   bind(panel);

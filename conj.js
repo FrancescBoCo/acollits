@@ -177,13 +177,18 @@ function cjRender(){cj.mode==='g'?cjRenderG():cjRenderC();}
 (function(){
  const gram=PHC.find(x=>x.id==='gram');if(gram)gram.tools=gram.tools.filter(x=>x.n.ca!=='Conjugador de verbs');
  const n={},d={};Object.keys(CJX).forEach(l=>{n[l]=CJX[l][0];d[l]=CJX[l][1];});
- PHC.push({id:'conj',doc:0,live:1,e:'🔁',n:n,d:d,tools:[]});
+ PHC.push({id:'conj',doc:0,sub:'gram',live:1,e:'🔁',n:n,d:d,tools:[]});
+
+ /* subeina de Gramàtica: targeta dins de Gramàtica i botó de tornada cap a Gramàtica */
+ function gramCard(){return '<button class="toolcard" id="open-conj" type="button" data-tip="'+esc(phT(PHC.find(x=>x.id==='conj').d))+'"><span class="ticon em" aria-hidden="true">🔁</span><span class="ttitle">'+esc(phT(PHC.find(x=>x.id==='conj').n))+'</span></button>';}
  const _po=phOpen;
  phOpen=function(id,keep){
+  if(id==='gram'){cjStopT();_po(id,keep);const gg=document.querySelector('#hubP .tools-grid');if(gg&&ROLE!=='d'&&!gg.querySelector('#open-conj')){gg.insertAdjacentHTML('afterbegin',gramCard());const bc=$('open-conj');if(bc)bc.onclick=()=>phOpen('conj');}return;}
   if(id!=='conj'&&id!=='conjd'){cjStopT();return _po(id,keep);}
   if(!keep){cj.mode='c';cj.g=null;}
   _po(id,keep);
   const h=$('hubP'),panel=h.querySelector('.panel');if(!panel)return;const X=CX();
+  const bk=$('hubP-back');if(bk){const gm=PHC.find(x=>x.id==='gram');const sp=bk.querySelector('span');if(sp&&gm){sp.removeAttribute('data-i18n');sp.textContent=phT(gm.n);}bk.onclick=()=>phOpen('gram');}
   const g=panel.querySelector('.tools-grid');
   if(g)g.innerHTML='<button class="toolcard" id="open-cjc" type="button" aria-pressed="'+(cj.mode==='c')+'" data-tip="'+esc(X[1])+'"><span class="ticon em" aria-hidden="true">🔁</span><span class="ttitle">'+esc(X[0])+'</span></button><button class="toolcard" id="open-cjg" type="button" aria-pressed="'+(cj.mode==='g')+'" data-tip="'+esc(X[3])+'"><span class="ticon em" aria-hidden="true">🎯</span><span class="ttitle">'+esc(X[2])+'</span></button>';
   panel.insertAdjacentHTML('beforeend','<div id="cjHost"></div>');
