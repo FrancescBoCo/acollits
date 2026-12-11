@@ -146,16 +146,13 @@ function aMarks(){G.marks={};G.tok.forEach((l,p)=>l.forEach(i=>{(G.marks[i]=G.ma
 /* Les fitxes es posen lliurement (com al joc de taula); quan un jugador col·loca les seves tres, es comprova. */
 function aTile(i,p){
   if(G.over||G.stopped)return;
-  const tk=G.tok[p],hand=G.hands[p];G.bad=-1;
+  const tk=G.tok[p],hand=G.hands[p];G.bad=-1;G.msg='';G.cls='';
   const at=tk.indexOf(i);
-  if(at>=0){tk.splice(at,1);aMarks();G.msg='';G.cls='';render();return;}
-  tk.push(i);aMarks();G.msg='';G.cls='';
-  if(tk.length>=aLimit(p)){
-    const wrong=tk.filter(j=>!hand.some(s=>!s.wild&&s.i===j));
-    if(!wrong.length){aStop(p);return;}
-    G.bad=wrong[0];G.tok[p]=tk.filter(j=>!wrong.includes(j));
-    G.sc[p]=Math.max(0,G.sc[p]-1);aMarks();G.msg=T('bad');G.cls='bad';render();
-    later(()=>{G.bad=-1;render();},900);return;}
+  if(at>=0){tk.splice(at,1);aMarks();render();return;}
+  /* si la imatge no és d'una paraula d'aquest jugador, no es marca ni es descompta res */
+  if(!hand.some(s=>!s.wild&&s.i===i)){render();return;}
+  tk.push(i);aMarks();
+  if(tk.length>=aLimit(p)){aStop(p);return;}
   render();}
 function aStop(p){
   G.stopped=true;G.stopBy=p;G.act=null;G.msg=T('stop',{p:pn(p)});G.cls='ok';
