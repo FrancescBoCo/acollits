@@ -35,6 +35,8 @@ function imgUrl(id){return 'https://static.arasaac.org/pictograms/'+id+'/'+id+'_
 
 /* ---------- Estat ---------- */
 let cfg={mode:'A',np:2,len:'N',bs:40,th:[]},zoom=1,G=null,gid=0,tmo=null,err='';
+const NM=[];/* noms només en memòria: no es desen enlloc */
+function pn(p){const v=(NM[p]||'').trim();return v||T('pl',{n:p+1});}
 function themes(){return [...new Map(DATA.map(d=>[d.u,d.t])).entries()].sort((a,b)=>a[0]-b[0]);}
 function cands(th){const si=new Set(),sw=new Set(),out=[];
   shuf(DATA.filter(d=>th.includes(d.u)&&d.img&&NOUN.test(d.ca))).forEach(d=>{const im=d.img[0],w=fillOf(d);if(si.has(im)||sw.has(w))return;si.add(im);sw.add(w);out.push({img:im,w:w});});
@@ -72,6 +74,7 @@ function layout(n){
 
 /* ---------- Pantalla de configuració ---------- */
 function snapshot(){const h=$$('ull-root');if(!h)return;const c=[...h.querySelectorAll('input[name=ullth]:checked')].map(i=>+i.value);if(h.querySelector('input[name=ullth]'))cfg.th=c;
+  document.querySelectorAll('#ull-names input').forEach((i,k)=>{NM[k]=i.value;});
   const np=$$('ull-np'),ln=$$('ull-len'),bs=$$('ull-bs');if(np)cfg.np=+np.value;if(ln)cfg.len=ln.value;if(bs)cfg.bs=+bs.value;}
 function setupHTML(){
   const x=X(),ths=themes();
@@ -84,6 +87,7 @@ function setupHTML(){
    +'<label class="f"><span>'+E(x.np)+'</span><select id="ull-np">'+[1,2,3,4].map(n=>'<option'+(cfg.np===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
    +'<label class="f"><span>'+E(x.gl)+'</span><select id="ull-len">'+['S','N'].map(k=>'<option value="'+k+'"'+(cfg.len===k?' selected':'')+'>'+E(k==='S'?T('gS',{n:GOAL[cfg.mode].S}):T('gN',{n:GOAL[cfg.mode].N}))+'</option>').join('')+'</select></label>'
    +'<label class="f"><span>'+E(x.bs)+'</span><select id="ull-bs">'+[20,40,60,80].map(n=>'<option'+(cfg.bs===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'
+   +'<div class="ullnames" id="ull-names">'+Array.from({length:cfg.np},(_,p)=>'<label class="f"><span><i class="ulldot" style="background:'+COL[p]+'"></i> '+E(T('pl',{n:p+1}))+'</span><input type="text" maxlength="20" autocomplete="off" value="'+E(NM[p]||'')+'" placeholder="'+E(T('pl',{n:p+1}))+'"></label>').join('')+'</div>'
    +'<div class="warn light'+(err?'':' hidden')+'" id="ull-err" style="margin-top:12px">'+E(err)+'</div>'
    +'<div class="tools"><button class="primary" id="ull-go" type="button">'+E(x.go)+'</button></div>'
    +'<p class="note">'+E(x.net)+'</p>';
@@ -92,6 +96,7 @@ function bindSetup(r){
   r.querySelectorAll('input[name=ullth]').forEach(i=>i.addEventListener('change',()=>i.parentElement.classList.toggle('on',i.checked)));
   $$('ull-all').onclick=()=>{const ins=[...r.querySelectorAll('input[name=ullth]')],on=ins.some(i=>!i.checked);ins.forEach(i=>{i.checked=on;i.parentElement.classList.toggle('on',on);});};
   r.querySelectorAll('.ullm').forEach(b=>b.onclick=()=>{snapshot();cfg.mode=b.dataset.m;render();});
+  $$('ull-np').onchange=()=>{snapshot();render();};
   $$('ull-go').onclick=start;}
 function start(){
   snapshot();err='';
@@ -101,7 +106,7 @@ function start(){
   const board=pool.slice(0,need),lay=layout(need);
   if(!lay){err=T('need',{have:pool.length,need:need});render();return;}
   zoom=1;
-  G={board:board,lay:lay,np:cfg.np,mode:cfg.mode,goal:goal(),sc:Array(cfg.np).fill(0),act:null,lock:false,over:false,round:0,msg:'',cls:'',reveal:-1,bad:-1,id:++gid,hands:[],order:[],marks:{},stopped:false,stopBy:-1,deck:[],card:null,lastWild:false};
+  G={tok:[],board:board,lay:lay,np:cfg.np,mode:cfg.mode,goal:goal(),sc:Array(cfg.np).fill(0),act:null,lock:false,over:false,round:0,msg:'',cls:'',reveal:-1,bad:-1,id:++gid,hands:[],order:[],marks:{},stopped:false,stopBy:-1,deck:[],card:null,lastWild:false};
   if(G.mode==='B')bDraw();else aDeal();
   render();}
 
@@ -116,7 +121,7 @@ function bWin(p,add){G.sc[p]+=add;if(G.sc[p]>=G.goal){endGame();return true;}ret
 function bPlayer(p){
   if(G.lock||G.over)return;
   if(G.card&&G.card.wild){G.lock=true;G.msg=T('ok');G.cls='ok';G.act=p;render();later(()=>{if(!bWin(p,1)){bDraw();}render();},1100);return;}
-  G.act=(G.act===p)?null:p;G.msg=G.act===null?'':T('turn',{p:T('pl',{n:p+1})});G.cls='';render();}
+  G.act=(G.act===p)?null:p;G.msg=G.act===null?'':T('turn',{p:pn(p)});G.cls='';render();}
 function bTile(i){
   if(G.lock||G.over||(G.card&&G.card.wild))return;
   if(G.act===null){G.msg=T('how');G.cls='';render();return;}
@@ -129,32 +134,35 @@ function bTile(i){
 
 /* ---------- Mode A: cadascú busca les seves imatges ---------- */
 function aDeal(){
-  G.round++;G.marks={};G.stopped=false;G.stopBy=-1;G.act=null;G.lock=false;G.msg='';G.cls='';G.bad=-1;
+  G.round++;G.marks={};G.tok=Array.from({length:G.np},()=>[]);G.stopped=false;G.stopBy=-1;G.act=null;G.lock=false;G.msg='';G.cls='';G.bad=-1;
   const all=shuf(G.board.map((_,i)=>i));
   G.hands=[];G.order=[];
   for(let p=0;p<G.np;p++){
     const h=[];for(let k=0;k<ROUND;k++)h.push({i:all.pop(),found:false,wild:false});
     if(Math.random()<WILD_A*ROUND){const k=Math.floor(Math.random()*ROUND);h[k]={i:-1,found:true,wild:true};}
     G.hands.push(h);G.order.push([]);}}
-function aFound(p){return G.hands[p].filter(s=>s.found).length;}
-function aTotal(p){return G.sc[p]+aFound(p);}
-function aPlayer(p){if(G.over||G.stopped)return;G.act=(G.act===p)?null:p;G.msg=G.act===null?'':T('turn',{p:T('pl',{n:p+1})});G.cls='';render();}
+function aLimit(p){return G.hands[p].filter(s=>!s.wild).length;}
+function aFound(p){return G.hands[p].filter(s=>s.wild||G.tok[p].includes(s.i)).length;}
+function aMarks(){G.marks={};G.tok.forEach((l,p)=>l.forEach(i=>{(G.marks[i]=G.marks[i]||[]).push(p);}));}
+function aPlayer(p){if(G.over||G.stopped)return;G.act=(G.act===p)?null:p;G.msg=G.act===null?'':T('turn',{p:pn(p)});G.cls='';render();}
+/* Les fitxes es posen lliurement (com al joc de taula); quan un jugador col·loca les seves tres, es comprova. */
 function aTile(i){
   if(G.over||G.stopped)return;
   if(G.act===null){G.msg=T('how');G.cls='';render();return;}
-  const p=G.act,hand=G.hands[p];
-  if((G.marks[i]||[]).includes(p))return;
-  const s=hand.find(z=>!z.wild&&!z.found&&z.i===i);
-  if(s){s.found=true;G.order[p].push(s);(G.marks[i]=G.marks[i]||[]).push(p);G.msg=T('ok');G.cls='ok';G.bad=-1;
-    if(hand.every(z=>z.found)){aStop(p);return;}render();}
-  else{G.bad=i;G.msg=T('bad');G.cls='bad';
-    const last=G.order[p].pop();if(last){last.found=false;G.marks[last.i]=(G.marks[last.i]||[]).filter(x=>x!==p);}
-    G.sc[p]=Math.max(0,G.sc[p]-1);render();
-    later(()=>{G.bad=-1;render();},900);}}
+  const p=G.act,tk=G.tok[p],hand=G.hands[p];G.bad=-1;
+  const at=tk.indexOf(i);
+  if(at>=0){tk.splice(at,1);aMarks();G.msg='';G.cls='';render();return;}
+  tk.push(i);aMarks();G.msg='';G.cls='';
+  if(tk.length>=aLimit(p)){
+    const wrong=tk.filter(j=>!hand.some(s=>!s.wild&&s.i===j));
+    if(!wrong.length){aStop(p);return;}
+    G.bad=wrong[0];G.tok[p]=tk.filter(j=>!wrong.includes(j));
+    G.sc[p]=Math.max(0,G.sc[p]-1);aMarks();G.msg=T('bad');G.cls='bad';render();
+    later(()=>{G.bad=-1;render();},900);return;}
+  render();}
 function aStop(p){
-  G.stopped=true;G.stopBy=p;G.act=null;G.msg=T('stop',{p:T('pl',{n:p+1})});G.cls='ok';
+  G.stopped=true;G.stopBy=p;G.act=null;G.msg=T('stop',{p:pn(p)});G.cls='ok';
   for(let q=0;q<G.np;q++)G.sc[q]+=aFound(q);
-  for(let q=0;q<G.np;q++)G.hands[q].forEach(s=>{s.banked=true;});
   if(G.sc.some(v=>v>=G.goal)){endGame(true);return;}
   render();}
 function aNext(){aDeal();render();}
@@ -162,14 +170,17 @@ function aNext(){aDeal();render();}
 function endGame(keep){G.over=true;G.act=null;if(!keep){G.msg='';G.cls='';}render();}
 
 /* ---------- Pintat ---------- */
-function totalOf(p){return G.mode==='A'?(G.stopped?G.sc[p]:aTotal(p)):G.sc[p];}
+function totalOf(p){return G.sc[p];}
 function playersHTML(){
   let h='<div class="ullpl">';
   for(let p=0;p<G.np;p++){
     const on=G.act===p,col=COL[p];
     let hand='';
-    if(G.mode==='A'&&G.hands[p]){hand='<span class="ullh">'+G.hands[p].map(s=>s.wild?'<span class="ullw f wd">⭐</span>':'<span class="ullw'+(s.found?' f':'')+'">'+(s.found?'✓ ':'')+E(G.board[s.i].w)+'</span>').join('')+'</span>';}
-    h+='<button type="button" class="ullp'+(on?' on':'')+'" data-p="'+p+'" aria-pressed="'+on+'" style="--c:'+col+'"><span class="ullpn"><i style="background:'+col+'"></i><span>'+E(T('pl',{n:p+1}))+'</span><b class="ullsc">'+totalOf(p)+'</b></span>'+hand+'</button>';}
+    if(G.mode==='A'&&G.hands[p]){
+      const hs=G.hands[p],lim=aLimit(p),tk=G.tok[p].length;
+      hand='<span class="ullh">'+hs.map(s=>s.wild?'<span class="ullw f wd">⭐</span>':'<span class="ullw'+(G.stopped&&G.tok[p].includes(s.i)?' f':'')+'">'+(G.stopped&&G.tok[p].includes(s.i)?'✓ ':'')+E(G.board[s.i].w)+'</span>').join('')+'</span>'
+       +'<span class="ulltk" aria-hidden="true">'+Array.from({length:lim},(_,k)=>'<i class="'+(k<tk?'on':'')+'" style="--c:'+col+'"></i>').join('')+'</span>';}
+    h+='<button type="button" class="ullp'+(on?' on':'')+'" data-p="'+p+'" aria-pressed="'+on+'" style="--c:'+col+'"><span class="ullpn"><i style="background:'+col+'"></i><span>'+E(pn(p))+'</span><b class="ullsc">'+totalOf(p)+'</b></span>'+hand+'</button>';}
   return h+'</div>';}
 function cardHTML(){
   if(G.mode!=='B'||!G.card)return '';
@@ -180,17 +191,18 @@ function boardHTML(){
   const lines=[];for(let k=0;k<NSEC;k++){const a=k*2*Math.PI/NSEC;lines.push('<line x1="'+(500+RC*500*Math.cos(a)).toFixed(1)+'" y1="'+(500+RC*500*Math.sin(a)).toFixed(1)+'" x2="'+(500+500*Math.cos(a)).toFixed(1)+'" y2="'+(500+500*Math.sin(a)).toFixed(1)+'"/>');}
   const svg='<svg class="ullbg" viewBox="0 0 1000 1000" aria-hidden="true"><circle cx="500" cy="500" r="498" fill="#fff" stroke="#cfcac0" stroke-width="3"/><circle cx="500" cy="500" r="'+(RC*500)+'" fill="none" stroke="#cfcac0" stroke-width="3"/><g stroke="#cfcac0" stroke-width="3">'+lines.join('')+'</g></svg>';
   const tiles=G.board.map((o,i)=>{
-    const L=G.lay[i],mkp=(G.marks[i]||[]),mk=mkp.map(p=>'<i class="ullk" style="background:'+COL[p]+'"></i>').join('');
+    const L=G.lay[i],mkp=(G.marks[i]||[]),mk='';
     const rv=(G.reveal===i)?'<b class="ullrv">'+E(o.w)+'</b>':'';
     const cls='ullt'+(G.reveal===i?' good':'')+(G.bad===i?' no':'')+(mkp.length?' mk':'');
-    const st='left:'+((L.x+1)*50).toFixed(2)+'%;top:'+((L.y+1)*50).toFixed(2)+'%;width:'+(L.r*100).toFixed(2)+'%;height:'+(L.r*100).toFixed(2)+'%'+(mkp.length?';box-shadow:0 0 0 4px '+COL[mkp[0]]:'');
+    const rings=mkp.map((p,k)=>'0 0 0 '+(4+4*k)+'px '+COL[p]).join(',');
+    const st='left:'+((L.x+1)*50).toFixed(2)+'%;top:'+((L.y+1)*50).toFixed(2)+'%;width:'+(L.r*100).toFixed(2)+'%;height:'+(L.r*100).toFixed(2)+'%'+(mkp.length?';box-shadow:'+rings+';background:#fff':'');
     return '<button type="button" class="'+cls+'" data-i="'+i+'" style="'+st+'"><img alt="" draggable="false" style="transform:rotate('+L.rot+'deg)" src="'+imgUrl(o.img)+'" onerror="this.style.visibility=\'hidden\'"><span class="ullmk">'+mk+'</span>'+rv+'</button>';}).join('');
   return '<div class="ullbw" id="ull-bw"><div class="ullboard" id="ull-bd" style="width:'+sizeCss()+'">'+svg+tiles+'</div></div>';}
 function sizeCss(){return 'max(320px,calc('+zoom+' * min(100%, 100vh - 230px)))';}
 function endHTML(){
   const x=X(),rank=G.sc.map((v,p)=>({p:p,v:v})).sort((a,b)=>b.v-a.v),top=rank[0].v,ws=rank.filter(r=>r.v===top);
-  const head=ws.length>1?x.tie:T('win',{p:T('pl',{n:ws[0].p+1}),n:top});
-  return '<div class="ullend"><h3>🏆 '+E(head)+'</h3><ol>'+rank.map(r=>'<li><i style="background:'+COL[r.p]+'"></i> '+E(T('pl',{n:r.p+1}))+' — <b>'+r.v+'</b></li>').join('')+'</ol><div class="tools"><button class="primary" id="ull-again" type="button">'+E(x.again)+'</button> <button class="ghost" id="ull-chg2" type="button">'+E(x.chg)+'</button></div></div>';}
+  const head=ws.length>1?x.tie:T('win',{p:pn(ws[0].p),n:top});
+  return '<div class="ullend"><h3>🏆 '+E(head)+'</h3><ol>'+rank.map(r=>'<li><i style="background:'+COL[r.p]+'"></i> '+E(pn(r.p))+' — <b>'+r.v+'</b></li>').join('')+'</ol><div class="tools"><button class="primary" id="ull-again" type="button">'+E(x.again)+'</button> <button class="ghost" id="ull-chg2" type="button">'+E(x.chg)+'</button></div></div>';}
 function playHTML(){
   const x=X();
   let info=G.mode==='A'?E(T('rnd',{n:G.round}))+' · ':'';info+=E(T('tgt',{n:G.goal}));
@@ -228,7 +240,7 @@ if(!document.getElementById('ullcss')){const st=document.createElement('style');
 +'.ullpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}.ullp{display:flex;flex-direction:column;gap:8px;text-align:start;padding:10px 12px;border:3px solid var(--c);border-radius:14px;background:#fff;font:inherit;cursor:pointer;min-height:54px}.ullp.on{background:var(--c);box-shadow:0 0 0 3px #fff inset}.ullpn{display:flex;align-items:center;gap:8px;font-weight:700}.ullpn i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}.ullsc{margin-inline-start:auto;font-size:1.3em}.ullh{display:flex;flex-wrap:wrap;gap:6px}.ullw{padding:3px 9px;border-radius:999px;background:#F3F1EC;border:1px solid var(--n7);font-size:.95em}.ullp.on .ullw{background:#fff}.ullw.f{background:#DDF3E4;border-color:#1FB26B;text-decoration:line-through;text-decoration-color:#1FB26B80}.ullw.wd{text-decoration:none}'
 +'.ullcard{display:flex;align-items:center;justify-content:center;gap:14px;padding:14px;margin:6px 0;border:2px dashed var(--n6);border-radius:16px;background:#FFFCF5}.ullcard.wild{background:#FFF3C4;border-color:#E9B100}.ullcw{font-size:2.1em;font-weight:800;color:var(--n1)}'
 +'.ullfb{min-height:1.6em;margin:6px 0;text-align:center;font-weight:700;color:var(--n3)}.ullfb.ok{color:#14803F}.ullfb.bad{color:#C62828}'
-+'.ullbw{overflow:auto;max-width:100%;text-align:center;margin:10px 0}.ullboard{position:relative;aspect-ratio:1;margin:0 auto;display:block}.ullbg{position:absolute;inset:0;width:100%;height:100%}.ullt{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}.ullt img{width:100%;height:100%;object-fit:contain;pointer-events:none}.ullt:hover,.ullt:focus-visible{background:#0000000d;outline:3px solid var(--n4);outline-offset:1px}.ullt.good{background:#DDF3E4;box-shadow:0 0 0 4px #1FB26B}.ullt.no{animation:ullsh .35s;background:#FDE3E3;box-shadow:0 0 0 4px #C62828}.ullmk{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;gap:3px}.ullk{width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.ullrv{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;padding:2px 8px;background:#14803F;color:#fff;font-size:.85em;white-space:nowrap;border-radius:8px;z-index:3}.ullzm{display:inline-flex;gap:4px}@media(min-width:600px) and (min-height:700px){.ullhud{position:sticky;top:0;z-index:5;background:#fff;padding:6px 0 2px;box-shadow:0 6px 8px -6px #0003}}@keyframes ullsh{25%{margin-left:-5px}75%{margin-left:5px}}.ullend{margin:10px 0;padding:16px;border:2px solid #E9B100;border-radius:16px;background:#FFF9DE}.ullend ol{list-style:none;padding:0;margin:8px 0}.ullend li{display:flex;align-items:center;gap:8px;padding:3px 0}.ullend li i{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px #0003}';
++'.ullbw{overflow:auto;max-width:100%;text-align:center;margin:10px 0}.ullboard{position:relative;aspect-ratio:1;margin:0 auto;display:block}.ullbg{position:absolute;inset:0;width:100%;height:100%}.ullt{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}.ullt img{width:100%;height:100%;object-fit:contain;pointer-events:none}.ullt:hover,.ullt:focus-visible{background:#0000000d;outline:3px solid var(--n4);outline-offset:1px}.ullt.good{background:#DDF3E4;box-shadow:0 0 0 4px #1FB26B}.ullt.no{animation:ullsh .35s;background:#FDE3E3;box-shadow:0 0 0 4px #C62828}.ullmk{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;gap:3px}.ullk{width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.ullrv{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;padding:2px 8px;background:#14803F;color:#fff;font-size:.85em;white-space:nowrap;border-radius:8px;z-index:3}.ullzm{display:inline-flex;gap:4px}.ulltk{display:flex;gap:6px}.ulltk i{width:16px;height:16px;border-radius:50%;border:3px solid var(--c);background:#fff}.ulltk i.on{background:var(--c)}.ullnames{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}.ulldot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;box-shadow:0 0 0 1px #0003}@media(min-width:600px) and (min-height:700px){.ullhud{position:sticky;top:0;z-index:5;background:#fff;padding:6px 0 2px;box-shadow:0 6px 8px -6px #0003}}@keyframes ullsh{25%{margin-left:-5px}75%{margin-left:5px}}.ullend{margin:10px 0;padding:16px;border:2px solid #E9B100;border-radius:16px;background:#FFF9DE}.ullend ol{list-style:none;padding:0;margin:8px 0}.ullend li{display:flex;align-items:center;gap:8px;padding:3px 0}.ullend li i{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px #0003}';
 document.head.appendChild(st);}
 
 const view=document.createElement('div');view.id='tool8';view.className='hidden';
