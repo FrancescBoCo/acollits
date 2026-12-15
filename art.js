@@ -95,9 +95,9 @@ const ROUND=10;
 let W=null;
 function words(){
   if(W)return W;
-  const M=/^(el|la|l'|els|les)\s*(.+)$/,seen=new Set();W=[];
+  const M={match:s=>s.match(/^(els|les|el|la)\s+(.+)$/)||s.match(/^(l')\s*(.+)$/)},seen=new Set();W=[];
   (typeof DATA!=='undefined'?DATA:[]).forEach(d=>{
-    if(/[\/(]/.test(d.ca))return;const m=d.ca.trim().match(M);if(!m)return;
+    if(/[\/(]/.test(d.ca))return;const m=M.match(d.ca.trim());if(!m)return;
     const n=m[2].trim(),a=m[1],img=d.img&&d.img[0]?d.img[0]:null,k=(img||'')+'|'+a+'|'+n;
     if(seen.has(k))return;seen.add(k);
     W.push({a:a,n:n,img:img,pl:a==='els'||a==='les',one:n.split(' ').length===1});

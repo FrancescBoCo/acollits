@@ -100,10 +100,22 @@ function bw(q,id){return q.bank.find(b=>b.id===id).w;}
 /* ---------- preguntes ---------- */
 let L=null,OB=false,SCR=false;
 function say(text,btn){if(!('speechSynthesis' in window)||typeof speak!=='function')return;try{speak(text,'ca-ES',btn);}catch(_){}}
+function artM(s){return s.match(/^(els|les|el|la)\s+(.+)$/i)||s.match(/^(l')\s*(.+)$/i);}
+function parseNP(w){if(!w||!w.img||!w.ca||/[\/(?\d]/.test(w.ca))return null;const m=artM(w.ca.trim());if(!m)return null;const n=m[2].trim();if(n.split(' ').length>3)return null;return {a:m[1].toLowerCase(),n:n};}
+let NPP=null;function npPool(){if(NPP)return NPP;NPP=[];allWords().forEach(w=>{const p=parseNP(w);if(p)NPP.push({w:w,a:p.a,n:p.n});});return NPP;}
+function sentUse(w,i){const p=parseNP(w);if(!p)return null;const pl=p.a==='els'||p.a==='les',sp=p.a==="l'"?'':' ',np=p.a+sp+p.n;
+  const F=[['Això '+(pl?'són ':'és '),'.'],['Veig ','.'],['On '+(pl?'són ':'és '),'?'],['Mira ','!']],f=F[(i+(w.n|0))%4];
+  const s=f[0]+np+f[1];
+  if(i%2===0){
+    const same=shuf(npPool().filter(x=>x.a===p.a&&x.n!==p.n&&x.w.img!==w.img)),o=[];same.forEach(x=>{if(o.length<3&&!o.includes(x.n))o.push(x.n);});
+    if(o.length<2)return null;
+    return {tp:'fb',w:w,s:s,pre:f[0]+p.a+sp,post:f[1],o:shuf([p.n].concat(o)),ans:p.n};}
+  return {tp:'or',w:w,s:s,toks:shufNot(s.split(' ').map((t,j)=>({id:j,t:t})),b=>b.map(x=>x.t).join(' '),s),ans:s};}
 function buildV(items,u){
   const th=themes()[u].w,all=allWords(),qs=[];
   items.forEach((w,i)=>{
-    [['pw','ls','wp','tw'][i%4],['ls','wp','tw','pw'][i%4]].forEach(tp=>{
+    [['pw','ls','wp','tw'][i%4],['ls','wp','tw','pw'][i%4]].forEach((tp,ti)=>{
+      if(ti===1){const su=sentUse(w,i);if(su){qs.push(su);return;}}
       if(tp==='tw'&&!tl(w.d))tp='pw';
       const pool=th.length>=8?th:all;
       if(tp==='pw'||tp==='tw'){const o=shuf([w].concat(pickDis(w,pool,3,'ca')));qs.push({tp:tp,w:w,o:o,ans:w.ca});}
@@ -127,8 +139,8 @@ function buildR(sc){
   pool.forEach(s=>{if(f.length<2){const b=buildFB(s);if(b)f.push(b);}});
   return [f[0],qs[0],qs[1],f[1]].filter(Boolean);}
 function gnLab(a){const x=X();return a==='els'||a==='les'?x.pl+' ('+(a==='els'?x.ma:x.fe)+')':(a==="l'"?'':(a==='el'?x.ma:x.fe));}
-function buildGN(items,lv,n){const M=/^(el|la|l'|els|les)\s*(.+)$/i,out=[];
-  const cand=shuf(items.filter(w=>w.img&&w.ca&&!/[\/(?]/.test(w.ca)).map(w=>{const m=w.ca.trim().match(M);return m?{w:w,a:m[1].toLowerCase(),n:m[2].trim()}:null;}).filter(x=>x&&(lv>1||x.a==='el'||x.a==='la')));
+function buildGN(items,lv,n){const out=[];
+  const cand=shuf(items.filter(w=>w.img&&w.ca&&!/[\/(?]/.test(w.ca)).map(w=>{const m=artM(w.ca.trim());return m?{w:w,a:m[1].toLowerCase(),n:m[2].trim()}:null;}).filter(x=>x&&(lv>1||x.a==='el'||x.a==='la')));
   cand.slice(0,n).forEach(x=>out.push({tp:'gn',w:x.w,n:x.n,full:x.w.ca.trim(),o:lv===1?['el','la']:['el','la',"l'",'els','les'],ans:x.a}));
   return out;}
 function buildCJ(lv){const C=window.CONJLIB;if(!C||!C.V)return null;
@@ -224,7 +236,8 @@ function qScreen(){const x=X(),q=cur(),tot=L.qs.length,a=L.ans,tp=q.tp;
   const title={gn:x.gq,cj:x.cq,tr:x.tr,pw:x.w4,ls:x.w3,wp:x.w1,tw:x.w2,mt:x.w5,mx:x.w5,lw:x.s2,or:x.s1,fb:x.b1,f2:x.b2,rd:x.rd}[tp];
   h+='<p class="note cmq">'+e2(title)+'</p>';
   if(tp==='pw')h+='<div class="cmstem">'+pic(q.w,130)+'</div>';
-  if(tp==='ls'||tp==='or')h+='<div class="cmstem"><button type="button" class="cmspk" id="cm-spk">🔊</button></div>';
+  if((tp==='fb'||tp==='or')&&q.w)h+='<div class="cmstem">'+pic(q.w,110)+(tp==='or'?' <button type="button" class="cmspk sm" id="cm-spk">🔊</button>':'')+'</div>';
+  else if(tp==='ls'||tp==='or')h+='<div class="cmstem"><button type="button" class="cmspk" id="cm-spk">🔊</button></div>';
   if(tp==='tr')h+='<div class="cmtalk">'+trot('content','sm')+'<div class="cmbub"><span class="cmlv">'+['A1','A2','B1'][q.lv-1]+'</span> <span dir="auto" lang="'+code()+'">'+e2(frT(q.f)||'')+'</span></div></div>';
   if(tp==='lw')h+='<div class="cmtalk">'+trot('content','sm')+'<div class="cmbub"><button type="button" class="cmspk sm" id="cm-spk">🔊</button></div></div>';
   if(tp==='fb')h+='<div class="cmtalk">'+trot('content','sm')+'<div class="cmbub">'+'<span lang="ca" dir="ltr">'+e2(q.pre)+'<span class="cmblank'+(a?(a===q.ans?' ok':' bad'):'')+'">'+(a?e2(a):'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;')+'</span>'+e2(q.post)+'</span></div></div>';
