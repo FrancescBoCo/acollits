@@ -313,7 +313,7 @@ function bind(root){
 }
 /* ---------- estil ---------- */
 if(!$$('cmcss')){const st=document.createElement('style');st.id='cmcss';st.textContent=
-'.toolcard.hidden{display:none}.toolcard .ticon img.cmtrot{width:46px;height:46px;object-fit:contain}'
+'.toolcard.hidden{display:none}.toolcard .ticon img.cmtrot{width:68px;height:68px;max-width:none;max-height:none;object-fit:contain}'
 +'.cmtrot{display:block;height:auto;flex:none}.cmtrot.sm{width:54px}.cmtrot.md{width:78px}.cmtrot.big{width:150px;margin:0 auto 6px}'
 +'.cmhello{display:flex;align-items:center;gap:10px;margin-bottom:8px}.cmsay,.cmbub{position:relative;flex:1;background:#fff;border:2px solid var(--n8);border-radius:16px;padding:10px 14px;font-size:18px;line-height:1.7}.cmsay:before,.cmbub:before{content:"";position:absolute;inset-inline-start:-9px;top:20px;width:14px;height:14px;background:#fff;border-inline-start:2px solid var(--n8);border-bottom:2px solid var(--n8);transform:rotate(45deg)}[dir=rtl] .cmsay:before,[dir=rtl] .cmbub:before{transform:rotate(-135deg)}'
 +'.cmtalk{display:flex;align-items:center;gap:10px;margin:10px 0 16px}.cmblank{display:inline-block;min-width:80px;border-bottom:3px solid #9aa4b2;text-align:center;font-weight:700}.cmblank.ok{color:#14803F;border-color:#14803F}.cmblank.bad{color:#C62828;border-color:#C62828}'
