@@ -198,4 +198,5 @@ function cjRender(){cj.mode==='g'?cjRenderG():cjRenderC();}
  phHome();
 })();
 
+try{window.CONJLIB={V:CJV,conj:cjConj,T:CJT,S:CJS,sent:cjSent};}catch(e){}
 }catch(e){try{console.warn('conj.js',e);}catch(_){}}})();
